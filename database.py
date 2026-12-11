@@ -19,7 +19,7 @@ import sqlite3
 from urllib.parse import unquote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SQLITE_PATH = os.path.join(BASE_DIR, "students.db")
+SQLITE_PATH = os.path.join(BASE_DIR if os.access(BASE_DIR, os.W_OK) else "/tmp", "students.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 _CREATE_SQL = """CREATE TABLE IF NOT EXISTS students (
