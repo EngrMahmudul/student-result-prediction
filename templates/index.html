@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Result Prediction System — AI Lab Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#0e7a45; --green-dark:#0a5c34; --green-soft:#e8f3ec;
+    --navy:#102a43; --blue:#145da0; --ink:#1c2b33; --muted:#5b6b76;
+    --line:#dfe7e2; --bg:#f3f7f4; --white:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;line-height:1.55}
+  .topbar{background:var(--navy);color:#fff}
+  .topbar-inner{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .topbar .uni{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#bcd6c6;font-weight:600}
+  .topbar .lab{font-size:12px;color:#dbe7f0}
+  .topbar .lab b{color:#fff}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 48px}
+  header.hero{border-bottom:3px solid var(--green);padding-bottom:22px;margin-bottom:28px}
+  header.hero h1{font-family:'Fraunces',Georgia,serif;font-size:42px;line-height:1.08;margin:8px 0 10px;color:var(--navy)}
+  header.hero h1 em{color:var(--green);font-style:normal}
+  header.hero p{max-width:720px;color:var(--muted);font-size:17px;margin:0}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1.15fr;gap:24px;align-items:start}
+  @media (max-width:860px){.grid{grid-template-columns:1fr} header.hero h1{font-size:34px}}
+  .panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .panel h2{font-family:'Fraunces',Georgia,serif;font-size:24px;color:var(--navy);margin:0 0 12px}
+  .panel h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--green);margin:22px 0 8px}
+  .panel p, .panel li{color:var(--muted);font-size:15px}
+  .panel ul{margin:0;padding-left:20px}
+  .steps{counter-reset:step;list-style:none;padding:0;margin:0}
+  .steps li{counter-increment:step;padding:10px 0 10px 44px;position:relative;border-bottom:1px solid #eef2ef;color:var(--ink)}
+  .steps li:last-child{border-bottom:0}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .steps li small{display:block;color:var(--muted)}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .fact{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfdfc}
+  .fact b{display:block;font-size:20px;color:var(--navy)}
+  .fact span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .note{margin-top:16px;background:var(--green-soft);border-left:4px solid var(--green);padding:12px 14px;font-size:14px;color:#234a35;border-radius:0 8px 8px 0}
+  form label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px;color:var(--navy)}
+  form label small{font-weight:400;color:var(--muted)}
+  form input{width:100%;padding:12px 14px;border:1.5px solid #cbd8d0;border-radius:9px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+  form input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(14,122,69,.15)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){.row{grid-template-columns:1fr}}
+  .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  button{cursor:pointer;border-radius:9px;font-family:inherit;font-weight:700}
+  .btn-primary{flex:1;min-width:200px;background:var(--green);color:#fff;border:0;padding:14px 18px;font-size:16px}
+  .btn-primary:hover{background:var(--green-dark)}
+  .btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line);padding:13px 16px;font-size:14px}
+  .btn-ghost:hover{border-color:var(--green);color:var(--green)}
+  .result{margin-top:24px;border:1.5px solid var(--green);border-radius:12px;overflow:hidden}
+  .result-head{background:var(--green);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .result-head .marks{font-family:'Fraunces',Georgia,serif;font-size:36px;line-height:1}
+  .result-head .marks small{font-size:14px;font-family:'Inter',sans-serif;opacity:.9}
+  .grade{ background:#fff;color:var(--green-dark);border-radius:999px;padding:8px 14px;font-weight:700}
+  .result-body{padding:18px 20px;background:#fff}
+  .bar{height:10px;background:#e6efe9;border-radius:999px;overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--green))}
+  .result-body table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+  .result-body td{padding:7px 0;border-bottom:1px solid #eef2ef;color:var(--muted)}
+  .result-body td:last-child{text-align:right;color:var(--ink);font-weight:600}
+  footer{max-width:1080px;margin:0 auto;padding:0 24px 36px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="uni">Daffodil International University</div>
+    <div class="lab">AI Lab Project &nbsp;·&nbsp; <b>Machine Learning</b></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Academic Prediction System</div>
+    <h1>Student Result <em>Prediction</em> System</h1>
+    <p>Four simple academic inputs predict the final examination marks. The model is trained on 120 students, and every prediction is calculated live — no database, no saved student record.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-label="About the system">
+      <h2>How the prediction works</h2>
+      <ol class="steps">
+        <li>Enter the four inputs <small>Study hours, attendance, midterm and assignment marks.</small></li>
+        <li>Press Predict Result <small>The Linear Regression model calculates the final marks.</small></li>
+        <li>Read the grade and status <small>Marks, grade and Pass / Fail appear on the same page.</small></li>
+      </ol>
+
+      <h3>Model performance</h3>
+      <div class="facts">
+        <div class="fact"><b>0.7524</b><span>R² Score</span></div>
+        <div class="fact"><b>4.79</b><span>Mean Absolute Error</span></div>
+        <div class="fact"><b>120</b><span>Students in dataset</span></div>
+        <div class="fact"><b>80 / 20</b><span>Train / Test split</span></div>
+      </div>
+
+      <h3>Model</h3>
+      <p>Linear Regression — study hours, attendance, midterm and assignment marks are the inputs; final marks are the output. The model file is loaded once when the app starts, and each form submission is predicted from that model.</p>
+
+      <div class="note"><b>No storage, no database.</b> This is a prediction-only system. The values you enter are used for one prediction and are not saved anywhere.</div>
+    </section>
+
+    <section class="panel" aria-label="Prediction form">
+      <h2>Predict a result</h2>
+      <p style="margin-top:0">Fill in all four fields accurately. Each field is checked against its valid range before prediction.</p>
+
+      <form method="POST" id="predict-form">
+        <div class="row">
+          <div>
+            <label for="study_hours">Study hours per day <small>0 – 10</small></label>
+            <input id="study_hours" type="number" step="0.1" min="0" max="10" name="study_hours" required value="{{ result.study_hours if result else 5 }}">
+          </div>
+          <div>
+            <label for="attendance">Attendance <small>0 – 100%</small></label>
+            <input id="attendance" type="number" step="0.1" min="0" max="100" name="attendance" required value="{{ result.attendance if result else 85 }}">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="midterm">Midterm marks <small>0 – 100</small></label>
+            <input id="midterm" type="number" step="0.1" min="0" max="100" name="midterm" required value="{{ result.midterm if result else 70 }}">
+          </div>
+          <div>
+            <label for="assignment">Assignment marks <small>0 – 100</small></label>
+            <input id="assignment" type="number" step="0.1" min="0" max="100" name="assignment" required value="{{ result.assignment if result else 80 }}">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" type="submit">Predict Result</button>
+          <button class="btn-ghost" type="button" onclick="fillExample()">Try example</button>
+          <button class="btn-ghost" type="button" onclick="document.getElementById('predict-form').reset()">Clear</button>
+        </div>
+      </form>
+
+      {% if result %}
+      <div class="result">
+        <div class="result-head">
+          <div class="marks">{{ result.marks }} <small>/ 100</small></div>
+          <div class="grade">Grade {{ result.grade }}</div>
+          <div><b>{{ result.status }}</b></div>
+        </div>
+        <div class="result-body">
+          <b>Predicted final marks</b>
+          <div class="bar"><i style="width: {{ result.marks }}%"></i></div>
+          <p style="margin:0">
+            {% if result.marks >= 80 %}Excellent — this profile is predicted to finish in the top grade band.
+            {% elif result.marks >= 60 %}Good — a solid predicted result, with room to improve through study hours and attendance.
+            {% elif result.marks >= 40 %}Passing — predicted to pass, but the margin is small; more study time would help.
+            {% else %}At risk — predicted below the pass mark. Study hours, attendance and midterm preparation need attention.{% endif %}
+          </p>
+          <table>
+            <tr><td>Study hours per day</td><td>{{ result.study_hours }} h</td></tr>
+            <tr><td>Attendance</td><td>{{ result.attendance }}%</td></tr>
+            <tr><td>Midterm marks</td><td>{{ result.midterm }}</td></tr>
+            <tr><td>Assignment marks</td><td>{{ result.assignment }}</td></tr>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</main>
+
+<footer>
+  Student Result Prediction System · Linear Regression · Flask + HTML · Dataset: 120 students · Inputs are used only for prediction and are not stored.
+</footer>
+
+<script>
+  // Example values only fill the form fields — nothing is saved.
+  function fillExample(){
+    document.getElementById('study_hours').value = 5;
+    document.getElementById('attendance').value = 85;
+    document.getElementById('midterm').value = 70;
+    document.getElementById('assignment').value = 80;
+  }
+</script>
+</body>
+</html>
