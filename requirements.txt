@@ -5,3 +5,4 @@ joblib
 flask
 openpyxl
 requests
+psycopg2-binary
