@@ -47,7 +47,7 @@
       <input type="text" name="drive_link" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
       <button type="submit">Read file &amp; predict all students</button>
     </form>
-    <p class="muted">Columns needed: <code>study_hours</code>, <code>attendance</code>, <code>midterm</code>, <code>assignment</code>. Add <code>final_marks</code> if you want the model to retrain on your data and show the new accuracy.</p>
+    <p class="muted">Columns needed: <code>study_hours</code>, <code>attendance</code> (0-7), <code>presentation</code> (0-8), <code>assignment</code> (0-5), <code>midterm</code> (0-25), <code>quiz</code> (0-15). Add <code>final_marks</code> (0-40) if you want the model to retrain on your data and show the new accuracy. Total = known marks + predicted final, out of 100.</p>
     <p class="muted">Current model: {{ model_info.rows }} rows · R² {{ model_info.r2 }} · MAE {{ model_info.mae }} · Source: {{ model_info.source }}</p>
   </section>
 
@@ -64,9 +64,9 @@
     </div>
     <div style="overflow-x:auto">
     <table>
-      <tr><th>Study h</th><th>Attendance</th><th>Midterm</th><th>Assignment</th>{% if upload_result.has_final %}<th>Actual</th>{% endif %}<th>Predicted</th><th>Grade</th></tr>
+      <tr><th>Study h</th><th>Att.</th><th>Pres.</th><th>Assign.</th><th>Midterm</th><th>Quiz</th>{% if upload_result.has_final %}<th>Actual Final</th>{% endif %}<th>Pred. Final</th><th>Total /100</th><th>Grade</th></tr>
       {% for r in upload_result.rows %}
-      <tr><td>{{ r.study_hours }}</td><td>{{ r.attendance }}%</td><td>{{ r.midterm }}</td><td>{{ r.assignment }}</td>{% if upload_result.has_final %}<td>{{ r.final_marks }}</td>{% endif %}<td><b>{{ r.predicted_marks }}</b></td><td>{{ r.grade }}</td></tr>
+      <tr><td>{{ r.study_hours }}</td><td>{{ r.attendance }}</td><td>{{ r.presentation }}</td><td>{{ r.assignment }}</td><td>{{ r.midterm }}</td><td>{{ r.quiz }}</td>{% if upload_result.has_final %}<td>{{ r.final_marks }}</td>{% endif %}<td><b>{{ r.predicted_marks }}</b></td><td><b>{{ r.total }}</b></td><td>{{ r.grade }}</td></tr>
       {% endfor %}
     </table>
     </div>

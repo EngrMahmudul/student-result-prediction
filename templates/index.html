@@ -96,21 +96,22 @@
 
       <h3>Model performance</h3>
       <div class="facts">
-        <div class="fact"><b>0.7524</b><span>R² Score</span></div>
-        <div class="fact"><b>4.79</b><span>Mean Absolute Error</span></div>
+        <div class="fact"><b>0.5865</b><span>R² Score</span></div>
+        <div class="fact"><b>2.92</b><span>Mean Absolute Error (of 40)</span></div>
         <div class="fact"><b>120</b><span>Students in dataset</span></div>
         <div class="fact"><b>80 / 20</b><span>Train / Test split</span></div>
       </div>
 
       <h3>Model</h3>
-      <p>Linear Regression — study hours, attendance, midterm and assignment marks are the inputs; final marks are the output. The model file is loaded once when the app starts, and each form submission is predicted from that model.</p>
+      <p>Linear Regression — the inputs below predict the final exam (out of 40). Total course marks are the known marks (out of 60) plus the predicted final, out of 100.</p>
+      <p><b>Marking:</b> Attendance 7 · Presentation 8 · Assignment 5 · Midterm 25 · Quiz 15 · Final 40 = 100.</p>
 
-      <div class="note"><b>No storage, no database.</b> This is a prediction-only system. The values you enter are used for one prediction and are not saved anywhere.</div>
+      <div class="note"><b>Database:</b> uploaded datasets are saved in the free database ({{ db_kind }}, {{ db_rows }} rows stored). Single predictions are not saved.</div>
     </section>
 
     <section class="panel" aria-label="Prediction form">
       <h2>Predict a result</h2>
-      <p style="margin-top:0">Fill in all four fields accurately. Each field is checked against its valid range before prediction.</p>
+      <p style="margin-top:0">Fill in all six fields accurately. Each field is checked against its valid range before prediction.</p>
 
       <form method="POST" id="predict-form">
         <div class="row">
@@ -119,18 +120,28 @@
             <input id="study_hours" type="number" step="0.1" min="0" max="10" name="study_hours" required value="{{ result.study_hours if result else 5 }}">
           </div>
           <div>
-            <label for="attendance">Attendance <small>0 – 100%</small></label>
-            <input id="attendance" type="number" step="0.1" min="0" max="100" name="attendance" required value="{{ result.attendance if result else 85 }}">
+            <label for="attendance">Attendance <small>0 – 7</small></label>
+            <input id="attendance" type="number" step="0.1" min="0" max="7" name="attendance" required value="{{ result.attendance if result else 6 }}">
           </div>
         </div>
         <div class="row">
           <div>
-            <label for="midterm">Midterm marks <small>0 – 100</small></label>
-            <input id="midterm" type="number" step="0.1" min="0" max="100" name="midterm" required value="{{ result.midterm if result else 70 }}">
+            <label for="presentation">Presentation <small>0 – 8</small></label>
+            <input id="presentation" type="number" step="0.1" min="0" max="8" name="presentation" required value="{{ result.presentation if result else 6 }}">
           </div>
           <div>
-            <label for="assignment">Assignment marks <small>0 – 100</small></label>
-            <input id="assignment" type="number" step="0.1" min="0" max="100" name="assignment" required value="{{ result.assignment if result else 80 }}">
+            <label for="assignment">Assignment <small>0 – 5</small></label>
+            <input id="assignment" type="number" step="0.1" min="0" max="5" name="assignment" required value="{{ result.assignment if result else 4 }}">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="midterm">Midterm <small>0 – 25</small></label>
+            <input id="midterm" type="number" step="0.1" min="0" max="25" name="midterm" required value="{{ result.midterm if result else 18 }}">
+          </div>
+          <div>
+            <label for="quiz">Quiz <small>0 – 15</small></label>
+            <input id="quiz" type="number" step="0.1" min="0" max="15" name="quiz" required value="{{ result.quiz if result else 10 }}">
           </div>
         </div>
 
@@ -149,7 +160,7 @@
           <div><b>{{ result.status }}</b></div>
         </div>
         <div class="result-body">
-          <b>Predicted final marks</b>
+          <b>Predicted final exam: {{ result.final_marks }} / 40 &nbsp;·&nbsp; Known marks: {{ result.known }} / 60</b>
           <div class="bar"><i style="width: {{ result.marks }}%"></i></div>
           <p style="margin:0">
             {% if result.marks >= 80 %}Excellent — this profile is predicted to finish in the top grade band.
@@ -159,9 +170,12 @@
           </p>
           <table>
             <tr><td>Study hours per day</td><td>{{ result.study_hours }} h</td></tr>
-            <tr><td>Attendance</td><td>{{ result.attendance }}%</td></tr>
-            <tr><td>Midterm marks</td><td>{{ result.midterm }}</td></tr>
-            <tr><td>Assignment marks</td><td>{{ result.assignment }}</td></tr>
+            <tr><td>Attendance</td><td>{{ result.attendance }} / 7</td></tr>
+            <tr><td>Presentation</td><td>{{ result.presentation }} / 8</td></tr>
+            <tr><td>Assignment</td><td>{{ result.assignment }} / 5</td></tr>
+            <tr><td>Midterm</td><td>{{ result.midterm }} / 25</td></tr>
+            <tr><td>Quiz</td><td>{{ result.quiz }} / 15</td></tr>
+            <tr><td>Predicted final</td><td>{{ result.final_marks }} / 40</td></tr>
           </table>
         </div>
       </div>
@@ -178,9 +192,11 @@
   // Example values only fill the form fields — nothing is saved.
   function fillExample(){
     document.getElementById('study_hours').value = 5;
-    document.getElementById('attendance').value = 85;
-    document.getElementById('midterm').value = 70;
-    document.getElementById('assignment').value = 80;
+    document.getElementById('attendance').value = 6;
+    document.getElementById('presentation').value = 6;
+    document.getElementById('assignment').value = 4;
+    document.getElementById('midterm').value = 18;
+    document.getElementById('quiz').value = 10;
   }
 </script>
 </body>
