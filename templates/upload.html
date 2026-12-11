@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Dataset — Student Result Prediction System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--green:#0e7a45;--green-dark:#0a5c34;--navy:#102a43;--ink:#1c2b33;--muted:#5b6b76;--line:#dfe7e2;--bg:#f3f7f4}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.55}
+  .topbar{background:var(--navy);color:#fff}
+  .topbar-inner{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  .topbar .uni{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#bcd6c6;font-weight:600}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 48px}
+  h1{font-family:'Fraunces',Georgia,serif;font-size:38px;color:var(--navy);margin:8px 0 10px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;margin-bottom:24px}
+  label{display:block;font-weight:600;margin:16px 0 6px;color:var(--navy)}
+  input[type=file],input[type=text]{width:100%;padding:12px 14px;border:1.5px solid #cbd8d0;border-radius:9px;font-size:15px;font-family:inherit}
+  button{background:var(--green);color:#fff;border:0;border-radius:9px;padding:14px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:20px}
+  button:hover{background:var(--green-dark)}
+  code{background:#eef2ef;padding:2px 6px;border-radius:5px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+  th,td{padding:8px 6px;border-bottom:1px solid #eef2ef;text-align:left}
+  th{color:var(--navy)}
+  .error{background:#fdecea;border:1px solid #f5c6cb;color:#7a1f1f;padding:14px;border-radius:10px}
+  .ok{background:#e8f3ec;border-left:4px solid var(--green);padding:14px;border-radius:0 8px 8px 0}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <div class="uni">Student Result Prediction System</div>
+  <div><a href="/" style="color:#bcd6c6">Single Prediction</a> &nbsp;·&nbsp; <a href="/upload" style="color:#fff">Upload Dataset</a></div>
+</div></div>
+<main class="wrap">
+  <h1>Upload a student dataset</h1>
+  <p class="muted">Upload a CSV or Excel file, or paste a public Google Drive link to a CSV file. The system reads the file, saves the rows in the free database ({{ db_kind }}, {{ db_rows }} rows stored), retrains when final marks are present, and predicts for every student.</p>
+
+  <section class="panel">
+    <form method="POST" enctype="multipart/form-data">
+      <label>1. Choose a file (.csv or .xlsx)</label>
+      <input type="file" name="dataset" accept=".csv,.xlsx,.xls">
+      <label>2. Or paste a Google Drive link (share as “Anyone with the link”)</label>
+      <input type="text" name="drive_link" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
+      <button type="submit">Read file &amp; predict all students</button>
+    </form>
+    <p class="muted">Columns needed: <code>study_hours</code>, <code>attendance</code>, <code>midterm</code>, <code>assignment</code>. Add <code>final_marks</code> if you want the model to retrain on your data and show the new accuracy.</p>
+    <p class="muted">Current model: {{ model_info.rows }} rows · R² {{ model_info.r2 }} · MAE {{ model_info.mae }} · Source: {{ model_info.source }}</p>
+  </section>
+
+  {% if error %}
+  <div class="error"><b>Could not read that file:</b> {{ error }}</div>
+  {% endif %}
+
+  {% if upload_result %}
+  <section class="panel">
+    <div class="ok"><b>{{ upload_result.count }} students predicted</b> from {{ upload_result.source }} · {{ upload_result.saved }} rows saved in the database.
+    {% if upload_result.metrics and upload_result.metrics.r2 %} New model: R² {{ upload_result.metrics.r2 }}, MAE {{ upload_result.metrics.mae }} marks, trained on {{ upload_result.metrics.rows }} rows.
+    {% elif upload_result.has_final %} Model retrained on your data.
+    {% else %} No final_marks column, so the current model was used for prediction.{% endif %}
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>Study h</th><th>Attendance</th><th>Midterm</th><th>Assignment</th>{% if upload_result.has_final %}<th>Actual</th>{% endif %}<th>Predicted</th><th>Grade</th></tr>
+      {% for r in upload_result.rows %}
+      <tr><td>{{ r.study_hours }}</td><td>{{ r.attendance }}%</td><td>{{ r.midterm }}</td><td>{{ r.assignment }}</td>{% if upload_result.has_final %}<td>{{ r.final_marks }}</td>{% endif %}<td><b>{{ r.predicted_marks }}</b></td><td>{{ r.grade }}</td></tr>
+      {% endfor %}
+    </table>
+    </div>
+    <p class="muted">Tip: change the file and upload again — the new data replaces the model for the next predictions.</p>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>

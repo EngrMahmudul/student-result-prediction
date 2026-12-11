@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Student Result Prediction System — AI Lab Project</title>
+<title>Student Result Prediction System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -72,8 +72,8 @@
 <body>
 <div class="topbar">
   <div class="topbar-inner">
-    <div class="uni">Daffodil International University</div>
-    <div class="lab">AI Lab Project &nbsp;·&nbsp; <b>Machine Learning</b></div>
+    <div class="uni">Student Result Prediction System</div>
+    <div class="lab"><a href="/" style="color:#fff">Single Prediction</a> &nbsp;·&nbsp; <a href="/upload" style="color:#bcd6c6">Upload Dataset</a></div>
   </div>
 </div>
 
@@ -81,7 +81,8 @@
   <header class="hero">
     <div class="eyebrow">Academic Prediction System</div>
     <h1>Student Result <em>Prediction</em> System</h1>
-    <p>Four simple academic inputs predict the final examination marks. The model is trained on 120 students, and every prediction is calculated live — no database, no saved student record.</p>
+    <p>Four simple academic inputs predict the final examination marks. Or upload any student dataset — CSV or Excel, from any batch or university — and the system reads it, retrains on it, and predicts for every student in the file.</p>
+    <p style="margin-top:12px"><a href="/upload" style="color:var(--green);font-weight:700">Upload a dataset &rarr;</a> &nbsp;·&nbsp; Database: {{ db_kind }} &nbsp;·&nbsp; Stored rows: {{ db_rows }}</p>
   </header>
 
   <div class="grid">
