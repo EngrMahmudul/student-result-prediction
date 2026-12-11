@@ -99,7 +99,7 @@ def retrain(df):
     new_model.fit(X_train, y_train)
     pred = new_model.predict(X_test)
     model = new_model
-    joblib.dump(model, MODEL_PATH)
+    joblib.dump(model, MODEL_PATH) if os.access(os.path.dirname(MODEL_PATH) or ".", os.W_OK) else joblib.dump(model, "/tmp/model.pkl")
     return {
         "r2": round(float(r2_score(y_test, pred)), 4),
         "mae": round(float(mean_absolute_error(y_test, pred)), 2),
