@@ -1,153 +1,124 @@
 """
-Free database layer for Student Result Prediction.
----------------------------------------------
-Default (no setup needed): SQLite file students.db in the project
-folder. SQLite is free, needs no server or password, and can hold
-far more than 1 GB of student rows for a demo project.
-
-Optional online database (for Vercel persistence):
-Set DATABASE_URL in the environment to a free Postgres URL,
-for example Supabase (free 500 MB) or Neon (free tier).
-The same code then stores students there instead of SQLite.
-
-No database is required to run a prediction — if no database
-is reachable, the app still predicts from the uploaded file
-in memory.
+Free database layer.
+------------------
+Default: SQLite file students.db (free, no server, holds far over 1 GB).
+Online: set DATABASE_URL to a free Postgres URL (Supabase free 500 MB
+or Neon free tier). The same functions then write to Postgres.
+If Postgres cannot be reached, the app falls back to SQLite in /tmp
+on Vercel (read-only project folder) or students.db locally.
 """
 import os
 import sqlite3
-from urllib.parse import unquote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SQLITE_PATH = os.path.join(BASE_DIR if os.access(BASE_DIR, os.W_OK) else "/tmp", "students.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
-_CREATE_SQL = """CREATE TABLE IF NOT EXISTS students (
-  id bigint generated always as identity primary key,
-  study_hours float, attendance float, midterm float,
-  assignment float, final_marks float,
-  predicted_marks float, grade text, source text
-)"""
+try:
+    SQLITE_PATH = os.path.join("/tmp", "students.db") if not os.access(BASE_DIR, os.W_OK) else os.path.join(BASE_DIR, "students.db")
+except Exception:
+    SQLITE_PATH = os.path.join(BASE_DIR, "students.db")
 
 
 def db_kind():
-    """Return 'postgres' when DATABASE_URL is set, else 'sqlite'."""
     return "postgres" if DATABASE_URL else "sqlite"
 
 
-def _pg_connect():
-    """Connect to Postgres (Supabase) from DATABASE_URL."""
+def _pg_conn():
     import psycopg2
-
-    parsed = urlparse(DATABASE_URL)
-    return psycopg2.connect(
-        host=parsed.hostname,
-        port=parsed.port or 5432,
-        dbname=(parsed.path or "/postgres").lstrip("/"),
-        user=unquote(parsed.username or "postgres"),
-        password=unquote(parsed.password or ""),
-        sslmode="require",
-        connect_timeout=5,
-    )
-
-
-def _sqlite_conn():
-    return sqlite3.connect(SQLITE_PATH)
+    return psycopg2.connect(DATABASE_URL)
 
 
 def init_db():
-    """Create the students table if it does not exist."""
     if db_kind() == "postgres":
         try:
-            conn = _pg_connect()
-            try:
-                conn.cursor().execute(_CREATE_SQL)
-                conn.commit()
-            finally:
-                conn.close()
-            return "postgres"
+            conn = _pg_conn()
+            cur = conn.cursor()
+            cur.execute(
+                """CREATE TABLE IF NOT EXISTS students (
+                    id SERIAL PRIMARY KEY,
+                    study_hours REAL, attendance REAL, presentation REAL,
+                    assignment REAL, midterm REAL, quiz REAL,
+                    final_marks REAL, predicted_marks REAL,
+                    grade TEXT, source TEXT)"""
+            )
+            conn.commit()
+            cur.close()
+            conn.close()
         except Exception:
-            # Fall through to SQLite so a prediction never fails
-            # just because the online database is unreachable.
             pass
-    conn = _sqlite_conn()
+        return "postgres"
+    conn = sqlite3.connect(SQLITE_PATH)
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS students ("
-        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
-        " study_hours REAL, attendance REAL, midterm REAL,"
-        " assignment REAL, final_marks REAL,"
-        " predicted_marks REAL, grade TEXT, source TEXT)"
+        """CREATE TABLE IF NOT EXISTS students (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            study_hours REAL, attendance REAL, presentation REAL,
+            assignment REAL, midterm REAL, quiz REAL,
+            final_marks REAL, predicted_marks REAL,
+            grade TEXT, source TEXT)"""
     )
     conn.commit()
     conn.close()
-    return db_kind()
-
-
-def _rows_to_tuples(rows):
-    return [
-        (
-            float(r.get("study_hours")),
-            float(r.get("attendance")),
-            float(r.get("midterm")),
-            float(r.get("assignment")),
-            (float(r["final_marks"]) if r.get("final_marks") is not None else None),
-            (float(r["predicted_marks"]) if r.get("predicted_marks") is not None else None),
-            r.get("grade"),
-        )
-        for r in rows
-    ]
+    return "sqlite"
 
 
 def save_students(rows, source="upload"):
-    """Save every row, return how many were saved."""
-    if not rows:
-        return 0
-    values = _rows_to_tuples(rows)
+    """Save rows. Postgres first when DATABASE_URL is set, else SQLite."""
     if db_kind() == "postgres":
         try:
-            conn = _pg_connect()
-            try:
-                cur = conn.cursor()
-                cur.executemany(
-                    "INSERT INTO students (study_hours, attendance, midterm, "
-                    "assignment, final_marks, predicted_marks, grade, source) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-                    [v + (source,) for v in values],
+            conn = _pg_conn()
+            cur = conn.cursor()
+            for r in rows:
+                cur.execute(
+                    "INSERT INTO students (study_hours, attendance, presentation,"
+                    " assignment, midterm, quiz, final_marks, predicted_marks, grade, source)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    (r.get("study_hours"), r.get("attendance"), r.get("presentation"),
+                     r.get("assignment"), r.get("midterm"), r.get("quiz"),
+                     r.get("final_marks"), r.get("predicted_marks"), r.get("grade"), source),
                 )
-                conn.commit()
-                return len(values)
-            finally:
-                conn.close()
+            conn.commit()
+            saved = len(rows)
+            cur.close()
+            conn.close()
+            return saved
         except Exception:
-            pass  # fall through to SQLite below
-    conn = _sqlite_conn()
-    conn.executemany(
-        "INSERT INTO students (study_hours, attendance, midterm, "
-        "assignment, final_marks, predicted_marks, grade, source) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [v + (source,) for v in values],
-    )
+            pass  # fall through to SQLite so the demo never fails
+    init_db()
+    conn = sqlite3.connect(SQLITE_PATH)
+    saved = 0
+    for r in rows:
+        conn.execute(
+            "INSERT INTO students (study_hours, attendance, presentation,"
+            " assignment, midterm, quiz, final_marks, predicted_marks, grade, source)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (r.get("study_hours"), r.get("attendance"), r.get("presentation"),
+             r.get("assignment"), r.get("midterm"), r.get("quiz"),
+             r.get("final_marks"), r.get("predicted_marks"), r.get("grade"), source),
+        )
+        saved += 1
     conn.commit()
     conn.close()
-    return len(values)
+    return saved
 
 
 def count_students():
-    """Return the number of rows stored in the database."""
     if db_kind() == "postgres":
         try:
-            conn = _pg_connect()
-            try:
-                cur = conn.cursor()
-                cur.execute("SELECT COUNT(*) FROM students")
-                return int(cur.fetchone()[0])
-            finally:
-                conn.close()
+            conn = _pg_conn()
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) FROM students")
+            n = cur.fetchone()[0]
+            cur.close()
+            conn.close()
+            return n
         except Exception:
             return 0
-    conn = _sqlite_conn()
-    cur = conn.cursor()
-    cur.execute("SELECT COUNT(*) FROM students")
-    n = cur.fetchone()[0]
+    if not os.path.exists(SQLITE_PATH):
+        return 0
+    conn = sqlite3.connect(SQLITE_PATH)
+    try:
+        n = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+    except sqlite3.Error:
+        n = 0
     conn.close()
-    return int(n)
+    return n
