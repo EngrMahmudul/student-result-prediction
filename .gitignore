@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+venv/
+.env
+video/slides/
+make_slides.py
